@@ -1,0 +1,9 @@
+[package]
+name = "wallpaper-hive-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+gtk = { version = "0.18", features = ["v3_24"] }
+cairo-rs = "0.18"
+rand = "0.8"
