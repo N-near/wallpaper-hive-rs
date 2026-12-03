@@ -15,7 +15,11 @@ pub struct ProcesoSwaybg {
 pub fn proceso_fondo_actual() -> Option<ProcesoSwaybg> {
     let entries = fs::read_dir("/proc").ok()?;
     for entry in entries.flatten() {
-        let Some(pid) = entry.file_name().to_str().and_then(|name| name.parse::<u32>().ok()) else {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<u32>().ok())
+        else {
             continue;
         };
         let comm = match fs::read_to_string(entry.path().join("comm")) {
@@ -29,7 +33,11 @@ pub fn proceso_fondo_actual() -> Option<ProcesoSwaybg> {
             Ok(executable) => executable,
             Err(_) => continue,
         };
-        if Path::new(&executable).file_name().and_then(|name| name.to_str()) != Some("swaybg") {
+        if Path::new(&executable)
+            .file_name()
+            .and_then(|name| name.to_str())
+            != Some("swaybg")
+        {
             continue;
         }
 
@@ -95,7 +103,10 @@ pub fn aplicar_fondo(path: &str) -> io::Result<()> {
         proceso.ejecutable
     } else {
         buscar_swaybg_sistema().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::NotFound, "no se encontró un swaybg del sistema confiable")
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "no se encontró un swaybg del sistema confiable",
+            )
         })?
     };
 
@@ -111,11 +122,13 @@ fn buscar_swaybg_sistema() -> Option<PathBuf> {
         .iter()
         .map(PathBuf::from)
         .find(|path| {
-            fs::metadata(path).map(|metadata| {
-                metadata.is_file()
-                    && metadata.uid() == 0
-                    && metadata.permissions().mode() & 0o111 != 0
-                    && metadata.permissions().mode() & 0o022 == 0
-            }).unwrap_or(false)
+            fs::metadata(path)
+                .map(|metadata| {
+                    metadata.is_file()
+                        && metadata.uid() == 0
+                        && metadata.permissions().mode() & 0o111 != 0
+                        && metadata.permissions().mode() & 0o022 == 0
+                })
+                .unwrap_or(false)
         })
 }

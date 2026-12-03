@@ -3,8 +3,8 @@ use crate::wallpaper;
 use gtk::gdk_pixbuf::Pixbuf;
 use gtk::prelude::*;
 use gtk::{ApplicationWindow, DrawingArea, ScrolledWindow};
-use rand::seq::{IteratorRandom, SliceRandom};
 use rand::SeedableRng;
+use rand::seq::{IteratorRandom, SliceRandom};
 use std::collections::HashSet;
 use std::fs;
 use std::rc::Rc;
@@ -30,10 +30,8 @@ pub fn crear(window: &ApplicationWindow) -> ScrolledWindow {
     let data = Rc::new(data);
 
     let drawing_area = DrawingArea::new();
-    let max_x = data.iter().map(|(_, _, (x, _))| *x).fold(0.0, f64::max)
-        + THUMB_WIDTH + MARGIN;
-    let max_y = data.iter().map(|(_, _, (_, y))| *y).fold(0.0, f64::max)
-        + THUMB_HEIGHT + MARGIN;
+    let max_x = data.iter().map(|(_, _, (x, _))| *x).fold(0.0, f64::max) + THUMB_WIDTH + MARGIN;
+    let max_y = data.iter().map(|(_, _, (_, y))| *y).fold(0.0, f64::max) + THUMB_HEIGHT + MARGIN;
     drawing_area.set_size_request(max_x as i32, max_y as i32);
 
     let transition = ControlTransicion::nuevo();
@@ -58,7 +56,11 @@ fn leer_fondos() -> Vec<(String, Pixbuf)> {
         for entry in entries.flatten() {
             let path = entry.path();
             if path.is_file() {
-                let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
+                let ext = path
+                    .extension()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("")
+                    .to_lowercase();
                 if ["jpg", "jpeg", "png", "webp"].contains(&ext.as_str()) {
                     // Se conserva el cálculo de dimensiones y carga de miniaturas original.
                     if let Some((w, h, _)) = crate::transition::dimensiones_seguros(&path) {
@@ -67,12 +69,20 @@ fn leer_fondos() -> Vec<(String, Pixbuf)> {
                         let ratio = THUMB_WIDTH / THUMB_HEIGHT;
                         let image_ratio = w / h;
                         let (scaled_w, scaled_h) = if image_ratio > ratio {
-                            ((THUMB_HEIGHT * image_ratio).ceil() as i32, THUMB_HEIGHT as i32)
+                            (
+                                (THUMB_HEIGHT * image_ratio).ceil() as i32,
+                                THUMB_HEIGHT as i32,
+                            )
                         } else {
-                            (THUMB_WIDTH as i32, (THUMB_WIDTH / image_ratio).ceil() as i32)
+                            (
+                                THUMB_WIDTH as i32,
+                                (THUMB_WIDTH / image_ratio).ceil() as i32,
+                            )
                         };
 
-                        if let Ok(scaled) = Pixbuf::from_file_at_scale(&path, scaled_w, scaled_h, true) {
+                        if let Ok(scaled) =
+                            Pixbuf::from_file_at_scale(&path, scaled_w, scaled_h, true)
+                        {
                             let path_str = path.to_string_lossy().to_string();
                             wallpapers.push((path_str, scaled));
                         }
@@ -137,7 +147,8 @@ fn conectar_clic(
         let (px, py) = event.position();
         for (path, pixbuf, (x, y)) in data.iter() {
             if point_inside_hexagon(px, py, *x, *y) {
-                let screen_size = window.window()
+                let screen_size = window
+                    .window()
                     .and_then(|gdk_window| {
                         let display = gdk_window.display();
                         display.monitor_at_window(&gdk_window)
@@ -146,7 +157,8 @@ fn conectar_clic(
                     .map(|geometry| (geometry.width().max(1), geometry.height().max(1)))
                     .unwrap_or((1280, 720));
                 let ruta_actual = wallpaper::ruta_fondo_actual();
-                let old_preview = ruta_actual.as_ref()
+                let old_preview = ruta_actual
+                    .as_ref()
                     .and_then(|current| data.iter().find(|(item_path, _, _)| item_path == current))
                     .map(|(_, preview, _)| preview)
                     .unwrap_or(pixbuf);
@@ -202,7 +214,11 @@ fn generate_positions(count: usize) -> Vec<(f64, f64)> {
     let target = count + std::cmp::max(2, count / 5);
     let mut frontier: HashSet<(i32, i32)> = HashSet::new();
 
-    fn add_neighbors(cell: (i32, i32), cells: &HashSet<(i32, i32)>, frontier: &mut HashSet<(i32, i32)>) {
+    fn add_neighbors(
+        cell: (i32, i32),
+        cells: &HashSet<(i32, i32)>,
+        frontier: &mut HashSet<(i32, i32)>,
+    ) {
         let dirs = [(0, 1), (0, -1), (1, 0), (1, -1), (-1, 0), (-1, 1)];
         let (q, r) = cell;
         for (dq, dr) in dirs {
@@ -236,11 +252,18 @@ fn generate_positions(count: usize) -> Vec<(f64, f64)> {
         })
         .collect();
 
-    let min_y = positions.iter().map(|&(_, y)| y).fold(f64::INFINITY, f64::min);
+    let min_y = positions
+        .iter()
+        .map(|&(_, y)| y)
+        .fold(f64::INFINITY, f64::min);
     for pos in &mut positions {
         pos.0 += MARGIN;
         pos.1 = pos.1 - min_y + MARGIN;
     }
-    positions.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap().then(a.1.partial_cmp(&b.1).unwrap()));
+    positions.sort_by(|a, b| {
+        a.0.partial_cmp(&b.0)
+            .unwrap()
+            .then(a.1.partial_cmp(&b.1).unwrap())
+    });
     positions
 }

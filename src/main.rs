@@ -29,14 +29,17 @@ fn main() {
         }
 
         let css = gtk::CssProvider::new();
-        css.load_from_data(b"
+        css.load_from_data(
+            b"
             window, box, scrolledwindow, viewport, drawingarea {
                 background-color: transparent;
                 background-image: none;
                 border: none;
                 box-shadow: none;
             }
-        ").unwrap();
+        ",
+        )
+        .unwrap();
 
         if let Some(screen) = gtk::gdk::Screen::default() {
             gtk::StyleContext::add_provider_for_screen(

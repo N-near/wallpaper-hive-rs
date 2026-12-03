@@ -108,7 +108,9 @@ impl ControlTransicion {
         let ruta_actual = ruta_actual.filter(|ruta| {
             ruta != &path
                 && dimensiones_seguros(Path::new(ruta))
-                    .map(|(_, _, pixeles_actuales)| pixeles_actuales + pixeles_nuevo <= MAX_TRANSITION_PIXELS)
+                    .map(|(_, _, pixeles_actuales)| {
+                        pixeles_actuales + pixeles_nuevo <= MAX_TRANSITION_PIXELS
+                    })
                     .unwrap_or(false)
         });
         let data = self.clone();
@@ -142,9 +144,10 @@ impl ControlTransicion {
                         cargas.anterior.clone().or_else(|| {
                             pixbuf_a_superficie(&cargas.respaldo_anterior, width, height)
                         }),
-                        cargas.nuevo.clone().or_else(|| {
-                            pixbuf_a_superficie(&cargas.respaldo_nuevo, width, height)
-                        }),
+                        cargas
+                            .nuevo
+                            .clone()
+                            .or_else(|| pixbuf_a_superficie(&cargas.respaldo_nuevo, width, height)),
                     ))
                 } else {
                     None
@@ -153,7 +156,13 @@ impl ControlTransicion {
 
             match superficies {
                 Some((Some(anterior), Some(nuevo))) => {
-                    data_fin.iniciar(area_fin.clone(), window_fin.clone(), anterior, nuevo, path_fin.clone());
+                    data_fin.iniciar(
+                        area_fin.clone(),
+                        window_fin.clone(),
+                        anterior,
+                        nuevo,
+                        path_fin.clone(),
+                    );
                 }
                 Some(_) => data_fin.carga_activa.set(false),
                 None => {}
@@ -213,7 +222,10 @@ impl ControlTransicion {
                                 1
                             }
                             Some(inicio)
-                                if inicio.elapsed() >= Duration::from_millis(PAUSA_TRASPASO_MS) => 2,
+                                if inicio.elapsed() >= Duration::from_millis(PAUSA_TRASPASO_MS) =>
+                            {
+                                2
+                            }
                             Some(_) => 0,
                         }
                     }
@@ -246,8 +258,10 @@ where
     F: FnOnce(Option<Rc<ImageSurface>>) + 'static,
 {
     let file = gtk::gio::File::for_path(path);
-    file.read_async(gtk::glib::Priority::DEFAULT, None::<&gtk::gio::Cancellable>, move |result| {
-        match result {
+    file.read_async(
+        gtk::glib::Priority::DEFAULT,
+        None::<&gtk::gio::Cancellable>,
+        move |result| match result {
             Ok(stream) => Pixbuf::from_stream_at_scale_async(
                 &stream,
                 width,
@@ -263,8 +277,8 @@ where
                 },
             ),
             Err(_) => callback(None),
-        }
-    });
+        },
+    );
 }
 
 /// Acepta archivos con límites de bytes, dimensiones y píxeles antes de decodificarlos.
@@ -284,8 +298,7 @@ pub(crate) fn dimensiones_seguros(path: &Path) -> Option<(i32, i32, u64)> {
 fn pixbuf_a_superficie(pixbuf: &Pixbuf, width: i32, height: i32) -> Option<Rc<ImageSurface>> {
     let surface = ImageSurface::create(Format::ARgb32, width, height).ok()?;
     let cr = Context::new(&surface).ok()?;
-    let scale = (width as f64 / pixbuf.width() as f64)
-        .max(height as f64 / pixbuf.height() as f64);
+    let scale = (width as f64 / pixbuf.width() as f64).max(height as f64 / pixbuf.height() as f64);
     let x = (width as f64 - pixbuf.width() as f64 * scale) / 2.0;
     let y = (height as f64 - pixbuf.height() as f64 * scale) / 2.0;
     cr.translate(x, y);
