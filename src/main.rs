@@ -22,10 +22,8 @@ fn main() {
         window.maximize();
         window.set_app_paintable(true);
 
-        if let Some(screen) = gtk::gdk::Screen::default() {
-            if let Some(visual) = screen.rgba_visual() {
-                window.set_visual(Some(&visual));
-            }
+        if let Some(visual) = gtk::gdk::Screen::default().and_then(|screen| screen.rgba_visual()) {
+            window.set_visual(Some(&visual));
         }
 
         let css = gtk::CssProvider::new();

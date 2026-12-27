@@ -1,4 +1,5 @@
 use crate::transition::ControlTransicion;
+use crate::transition::SolicitudTransicion;
 use crate::wallpaper;
 use gtk::gdk_pixbuf::Pixbuf;
 use gtk::prelude::*;
@@ -143,40 +144,43 @@ fn conectar_clic(
     let area = area.clone();
     let area_for_transition = area.clone();
     let window = window.clone();
-    area.connect_button_press_event(move |_area, event| {
-        let (px, py) = event.position();
-        for (path, pixbuf, (x, y)) in data.iter() {
-            if point_inside_hexagon(px, py, *x, *y) {
-                let screen_size = window
-                    .window()
-                    .and_then(|gdk_window| {
-                        let display = gdk_window.display();
-                        display.monitor_at_window(&gdk_window)
-                    })
-                    .map(|monitor| monitor.geometry())
-                    .map(|geometry| (geometry.width().max(1), geometry.height().max(1)))
-                    .unwrap_or((1280, 720));
-                let ruta_actual = wallpaper::ruta_fondo_actual();
-                let old_preview = ruta_actual
-                    .as_ref()
-                    .and_then(|current| data.iter().find(|(item_path, _, _)| item_path == current))
-                    .map(|(_, preview, _)| preview)
-                    .unwrap_or(pixbuf);
-                transition.solicitar(
-                    &area_for_transition,
-                    &window,
-                    path.clone(),
-                    ruta_actual,
-                    old_preview,
-                    pixbuf,
-                    screen_size.0,
-                    screen_size.1,
-                );
-                return gtk::glib::Propagation::Stop;
+    area.clone()
+        .connect_button_press_event(move |_area, event| {
+            let (px, py) = event.position();
+            for (path, pixbuf, (x, y)) in data.iter() {
+                if point_inside_hexagon(px, py, *x, *y) {
+                    let screen_size = window
+                        .window()
+                        .and_then(|gdk_window| {
+                            let display = gdk_window.display();
+                            display.monitor_at_window(&gdk_window)
+                        })
+                        .map(|monitor| monitor.geometry())
+                        .map(|geometry| (geometry.width().max(1), geometry.height().max(1)))
+                        .unwrap_or((1280, 720));
+                    let ruta_actual = wallpaper::ruta_fondo_actual();
+                    let old_preview = ruta_actual
+                        .as_ref()
+                        .and_then(|current| {
+                            data.iter().find(|(item_path, _, _)| item_path == current)
+                        })
+                        .map(|(_, preview, _)| preview)
+                        .unwrap_or(pixbuf);
+                    transition.solicitar(SolicitudTransicion {
+                        area: &area_for_transition,
+                        window: &window,
+                        path: path.clone(),
+                        ruta_actual,
+                        anterior_preview: old_preview,
+                        nuevo_preview: pixbuf,
+                        width: screen_size.0,
+                        height: screen_size.1,
+                    });
+                    return gtk::glib::Propagation::Stop;
+                }
             }
-        }
-        gtk::glib::Propagation::Proceed
-    });
+            gtk::glib::Propagation::Proceed
+        });
 }
 
 /// Comprueba si un punto está dentro de la miniatura hexagonal.

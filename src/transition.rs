@@ -35,6 +35,18 @@ struct CargasImagenes {
     iniciada: bool,
 }
 
+/// Parámetros necesarios para iniciar una transición entre dos fondos.
+pub struct SolicitudTransicion<'a> {
+    pub area: &'a DrawingArea,
+    pub window: &'a ApplicationWindow,
+    pub path: String,
+    pub ruta_actual: Option<String>,
+    pub anterior_preview: &'a Pixbuf,
+    pub nuevo_preview: &'a Pixbuf,
+    pub width: i32,
+    pub height: i32,
+}
+
 /// Controla la carga, el dibujo y el traspaso final de la transición.
 #[derive(Clone)]
 pub struct ControlTransicion {
@@ -83,17 +95,18 @@ impl ControlTransicion {
     }
 
     /// Carga ambos fondos de forma asíncrona y comienza la flor cuando están preparados.
-    pub fn solicitar(
-        &self,
-        area: &DrawingArea,
-        window: &ApplicationWindow,
-        path: String,
-        ruta_actual: Option<String>,
-        anterior_preview: &Pixbuf,
-        nuevo_preview: &Pixbuf,
-        width: i32,
-        height: i32,
-    ) {
+    pub fn solicitar(&self, req: SolicitudTransicion<'_>) {
+        let SolicitudTransicion {
+            area,
+            window,
+            path,
+            ruta_actual,
+            anterior_preview,
+            nuevo_preview,
+            width,
+            height,
+        } = req;
+
         if self.carga_activa.replace(true) {
             return;
         }
